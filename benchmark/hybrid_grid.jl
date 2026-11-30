@@ -42,6 +42,8 @@ function scan(cat, ::Val{:generic})
     c=cat.rules.next_item.criterion
     NextItemRules.exhaustive_search(c,Speculator(h,1),h,h.item_bank)[1]
 end
+@noinline timed_scan(cat::C, path::P) where {C, P} = @timed scan(cat, path)
+
 function scores(cat, path)
     h=cat.tracked_responses[]; c=cat.rules.next_item.criterion
     state=path === :fused ? init_thread(c,h) : Speculator(h,1)
@@ -64,7 +66,7 @@ function main()
     fixture=data(); rng=Xoshiro(20261130)
     correctness=Dict{String,Any}(); summary=Dict{String,Any}()
     open(joinpath(OUT,"samples.csv"),"w") do io
-        println(io,"items,round,mode,path,seconds,bytes,compile_seconds,gc_seconds,item")
+        println(io,"items,round,mode,path,seconds,bytes,compile_seconds,recompile_seconds,gc_seconds,item")
         for n in (32,1000,10000,100000)
             bank=FittedItemBanks.subset(fixture.bank,1:n)
             cats=Dict(mode=>makecat(mode,bank,fixture.ys) for mode in (:linear,:log,:hybrid))
@@ -75,16 +77,16 @@ function main()
             selected=unique(scan(cats[mode],Val(path)) for (mode,path) in variants)
             @assert length(selected)==1
             for (mode,path) in variants
-                scan(cats[mode],Val(path))
+                timed_scan(cats[mode],Val(path))
             end
             GC.gc()
             samples=Dict(v=>Float64[] for v in variants)
             bytes=Dict(v=>Int[] for v in variants)
             for round in 1:15, (mode,path) in shuffle(rng,variants)
-                t=@timed scan(cats[mode],Val(path))
+                t=timed_scan(cats[mode],Val(path))
                 push!(samples[(mode,path)],t.time)
                 push!(bytes[(mode,path)],t.bytes)
-                println(io,join((n,round,mode,path,t.time,t.bytes,t.compile_time+t.recompile_time,t.gctime,t.value),','))
+                println(io,join((n,round,mode,path,t.time,t.bytes,t.compile_time,t.recompile_time,t.gctime,t.value),','))
                 flush(io)
             end
             summary[string(n)]=Dict(string(mode,"_",path)=>Dict("median_ms"=>1000median(samples[(mode,path)]),
