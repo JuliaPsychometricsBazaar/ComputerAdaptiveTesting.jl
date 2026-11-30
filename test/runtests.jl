@@ -28,6 +28,7 @@ using .Dummy
     include("./density_interface.jl")
     include("./log_objective_optimization.jl")
     include("./log_grid.jl")
+    include("./linear_grid_evaluation.jl")
     include("./incremental_grid.jl")
     include("./grid_preallocation.jl")
     include("./prepared_grid_mepv.jl")

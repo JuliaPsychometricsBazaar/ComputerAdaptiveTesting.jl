@@ -166,6 +166,28 @@ No probability-space fallback is supplied for custom estimators lacking
 log densities raise errors. A grid with insufficient resolution can still miss
 the posterior peak: stable normalization does not correct quadrature error.
 
+## Log storage with linear evaluation
+
+```julia
+tracker = LogGridAbilityTracker(dist, grid, LinearEvaluation())
+integral = LogGridIntegrator(tracker)
+point = MeanAbilityEstimator(dist, integral)
+```
+
+`LinearEvaluation()` keeps actual response history in log space and uses its
+normalized linear weights for expectations, predictions and hypothetical
+responses. It applies to any criterion using the integrator and `Speculator`,
+including nested lookahead; prepared MEPV reuses the fused linear moment kernel.
+Raw integrals retain the original density scale. Speculative weights never
+replace committed log densities.
+
+With a log-space estimator, `MeanAbilityEstimator(dist, grid, LinearEvaluation())`
+also assembles the tracker and integrator. `LogGridIntegrator(grid,
+LinearEvaluation())` works without a cache. Configure the policy on an explicit
+tracker before constructing its integrator. `LogEvaluation()` retains the
+default log-space conditioning. Linear evaluation has ordinary floating-point
+underflow behavior, with no tail checks or automatic fallback.
+
 ## Incremental tracking and speculation
 
 `GriddedAbilityTracker(dist, grid)` caches the ordinary, unnormalized density.

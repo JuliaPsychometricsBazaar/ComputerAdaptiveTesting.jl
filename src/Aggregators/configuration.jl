@@ -3,7 +3,7 @@ function build_ability_integrator(::LogSpace, backend::EqualWeightGridIntegrator
         est, bits; prefer_tracked = true)
     tracker = compatible_tracker(bits...; integrator = backend,
         ability_estimator = est, prefer_tracked, space = LogSpace())
-    LogGridIntegrator(backend, tracker)
+    LogGridIntegrator(backend, tracker, requested_evaluation(bits, tracker))
 end
 
 # Reuse the complete adapter, including its tracker, when inheriting an EAP
@@ -21,7 +21,7 @@ end
 function inherited_options_match(bits, integral)
     tracker = find1_instance(AbilityTracker, bits)
     tracker_matches(tracker, inherited_tracker(integral)) &&
-        inherited_optimizer_matches(bits, integral)
+        inherited_optimizer_matches(bits, integral) && inherited_evaluation_matches(bits, integral)
 end
 tracker_matches(::Nothing, _) = true
 tracker_matches(::NullAbilityTracker, tracker) = tracker === nothing
@@ -92,7 +92,7 @@ function construct_tracker(typ::Union{Type{<:GriddedAbilityTracker}, Type{<:LogG
     @returnsome inherited_tracker(integral)
     grid = backend === nothing ? Integrator(bits...) : backend
     grid === nothing && throw(ArgumentError("Grid tracking requires a numerical grid config bit"))
-    requested_grid_tracker(typ, dist, grid)
+    configure_grid_evaluation(requested_grid_tracker(typ, dist, grid), bits)
 end
 
 inherited_tracker(_) = nothing
@@ -146,4 +146,21 @@ reference_optimizer(integral::LogFunctionIntegrator) = integral.optimizer
 function build_ability_integrator(::LogSpace, backend::Integrator,
         est, bits; prefer_tracked = true)
     throw(ArgumentError("No log-space ability integrator supports $(typeof(backend)); supply a supported backend or an explicit AbilityIntegrator"))
+end
+
+# Config bits select evaluation independently of committed log storage.
+configure_grid_evaluation(tracker, bits) = tracker
+function configure_grid_evaluation(tracker::LogGridAbilityTracker, bits)
+    evaluation = requested_evaluation(bits, tracker)
+    evaluation === tracker.evaluation && return tracker
+    LogGridAbilityTracker(tracker.ability_estimator, tracker.integrator, nothing, evaluation)
+end
+function requested_evaluation(bits, tracker)
+    policy = find1_instance(GridEvaluationPolicy, bits)
+    policy === nothing ? grid_evaluation_policy(tracker) : policy
+end
+inherited_evaluation_matches(bits, integral) = true
+function inherited_evaluation_matches(bits, integral::LogGridIntegrator)
+    policy = find1_instance(GridEvaluationPolicy, bits)
+    policy === nothing || policy === integral.evaluation
 end
