@@ -1,3 +1,35 @@
+abstract type GridEvaluationPolicy <: CatConfigBase end
+
+"""
+$(TYPEDEF)
+
+Use ordinary probabilities and linear weights when evaluating a log-grid
+posterior, including hypothetical responses. Committed responses still update
+native log densities. No tail checks or automatic log-space fallback are made.
+
+```julia
+tracker = LogGridAbilityTracker(posterior, grid, LinearEvaluation())
+integrator = LogGridIntegrator(tracker)
+```
+
+The policy applies to expectations, predictions and speculative criteria as well
+as prepared MEPV scans. Actual density scale is retained for raw integration.
+"""
+struct LinearEvaluation <: GridEvaluationPolicy end
+
+"""
+$(TYPEDEF)
+
+Condition hypothetical responses in log space. This is the default policy for
+[`LogGridAbilityTracker`](@ref) and [`LogGridIntegrator`](@ref).
+"""
+struct LogEvaluation <: GridEvaluationPolicy end
+
+function grid_evaluation_policy(bits...)
+    @returnsome find1_instance(GridEvaluationPolicy, bits)
+    LogEvaluation()
+end
+
 """
 $(TYPEDEF)
 
@@ -22,16 +54,18 @@ tracker evaluates a temporary density. Concurrent integrations may read a
 tracker, but must not overlap committed updates to it.
 """
 mutable struct LogGridAbilityTracker{EstimatorT <: DistributionAbilityEstimator,
-    IntegratorT <: EqualWeightGridIntegrator} <: AbilityTracker
+    IntegratorT <: EqualWeightGridIntegrator,
+    EvaluationT <: GridEvaluationPolicy} <: AbilityTracker
     ability_estimator::EstimatorT
     integrator::IntegratorT
     density::Union{Nothing, LogGridWeights}
+    evaluation::EvaluationT
 
     function LogGridAbilityTracker(est::E, integrator::I,
-            density::Union{Nothing, LogGridWeights}) where {
-            E <: DistributionAbilityEstimator, I <: EqualWeightGridIntegrator}
+            density::Union{Nothing, LogGridWeights}, evaluation::P = LogEvaluation()) where {
+            E <: DistributionAbilityEstimator, I <: EqualWeightGridIntegrator, P <: GridEvaluationPolicy}
         require_response_deltas(est)
-        new{E, I}(est, integrator, density)
+        new{E, I, P}(est, integrator, density, evaluation)
     end
 end
 
@@ -39,7 +73,7 @@ function LogGridAbilityTracker(bits...)
     @returnsome find1_instance(LogGridAbilityTracker, bits)
     @requiresome estimator = DistributionAbilityEstimator(bits...)
     @requiresome integrator = Integrator(bits...)
-    LogGridAbilityTracker(estimator, integrator, nothing)
+    LogGridAbilityTracker(estimator, integrator, nothing, grid_evaluation_policy(bits...))
 end
 
 grid_log_values(density, grid) = density.(grid)
@@ -123,15 +157,20 @@ must be nonempty and have nonzero density somewhere. `NaN` and `+Inf` log
 densities are rejected. No adaptive-quadrature error estimate is provided.
 """
 struct LogGridIntegrator{IntegratorT <: EqualWeightGridIntegrator,
-    TrackerT <: Union{Nothing, LogGridAbilityTracker}} <: AbilityIntegrator
+    TrackerT <: Union{Nothing, LogGridAbilityTracker},
+    EvaluationT <: GridEvaluationPolicy} <: AbilityIntegrator
     integrator::IntegratorT
     tracker::TrackerT
+    evaluation::EvaluationT
 
     function LogGridIntegrator(integrator::I,
-            tracker::T) where {
-            I <: EqualWeightGridIntegrator, T <: Union{Nothing, LogGridAbilityTracker}}
+            tracker::T, evaluation::P = grid_evaluation_policy(tracker)) where {
+            I <: EqualWeightGridIntegrator, T <: Union{Nothing, LogGridAbilityTracker},
+            P <: GridEvaluationPolicy}
         check_log_grid(integrator, tracker)
-        new{I, T}(integrator, tracker)
+        tracker === nothing || evaluation === tracker.evaluation || throw(ArgumentError(
+            "Configure evaluation on the log tracker so speculation uses the same policy"))
+        new{I, T, P}(integrator, tracker, evaluation)
     end
 end
 
@@ -150,7 +189,9 @@ function LogGridIntegrator(bits...)
             throw(ArgumentError("Supply an equal-weight grid or a LogGridAbilityTracker"))
         integrator = tracker.integrator
     end
-    LogGridIntegrator(integrator, tracker)
+    evaluation = find1_instance(GridEvaluationPolicy, bits)
+    evaluation = evaluation === nothing ? grid_evaluation_policy(tracker) : evaluation
+    LogGridIntegrator(integrator, tracker, evaluation)
 end
 
 get_integrator(integrator::LogGridIntegrator) = integrator.integrator
@@ -166,7 +207,9 @@ function cached_grid_density(tracker::LogGridAbilityTracker, est, responses, int
 end
 
 function grid_density(est, responses, integrator::LogGridIntegrator)
-    cached_grid_density(integrator.tracker, est, responses, integrator.integrator)
+    density = cached_evaluation_density(integrator.evaluation, integrator.tracker,
+        est, responses, integrator.integrator)
+    evaluation_density(integrator.evaluation, density)
 end
 
 function (integrator::LogGridIntegrator)(f::F, ncomp,
@@ -235,6 +278,10 @@ function response_expectation(
     density = grid_density(est, tracked_responses, integrator)
     grid = Integrators.get_grid(integrator.integrator)
     ir = ItemResponse(tracked_responses.item_bank, item_idx)
+    response_expectation(integrator.evaluation, density, grid, ir)
+end
+
+function response_expectation(::LogEvaluation, density, grid, ir)
     # Evaluate every category directly: 1 - E[p] loses rare false responses.
     map(FittedItemBanks.responses(ir)) do category
         logs = grid_response_logs(ir, category, grid)
@@ -243,6 +290,9 @@ function response_expectation(
 end
 
 function power_summary(io::IO, integrator::LogGridIntegrator)
-    println(io, "Fixed-grid integration with normalized log densities")
+    println(io, "Fixed-grid integration with log densities and ",
+        nameof(typeof(integrator.evaluation)))
     power_summary(indent(io, 2), integrator.integrator)
 end
+
+include("./linear_grid_evaluation.jl")

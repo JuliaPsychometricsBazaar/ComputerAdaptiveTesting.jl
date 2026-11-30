@@ -29,7 +29,7 @@ function prepare_grid_mepv(criterion, history, ::OneDimContinuousDomain,
             LogGridIntegrator{<:Aggregators.ScalarGridIntegrator}})
     grid = prepare_mepv_grid(Integrators.get_grid(get_integrator(integrator)))
     bank = history.item_bank
-    density = Aggregators.grid_density(criterion.criterion.dist_est, history, integrator)
+    density = mepv_density(Aggregators.grid_density(criterion.criterion.dist_est, history, integrator))
     paired = paired_mepv_bank(density, bank)
     T = candidate_weight_type(density, ItemResponse{typeof(bank)}, eltype(grid),
         eltype(history.responses.values), paired)
@@ -44,6 +44,11 @@ function prepare_grid_mepv(criterion, history, ::OneDimContinuousDomain,
     theta = criterion.response_expectation.ability_estimator(history)
     PreparedGridMEPV(grid, deepcopy(density), theta, scratch)
 end
+
+# Normalized criteria need only relative weights, so the shared linear view can
+# use the existing fused producer and centered reductions unchanged.
+mepv_density(density) = density
+mepv_density(density::Aggregators.LinearGridDensity) = density.weights
 
 const PairedMEPVBank = Union{TransferItemBank, SlopeInterceptTransferItemBank,
     CdfMirtItemBank, SlopeInterceptMirtItemBank}

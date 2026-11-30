@@ -29,10 +29,12 @@ function ensure_speculation_parent!(responses, tracker::ConsAbilityTracker)
     ensure_speculation_parent!(responses, tracker.tail)
 end
 
+speculation_density(parent) = parent.density
+
 speculative_tracker(parent::AbilityTracker, seed, start) = deepcopy(seed)
 speculative_tracker(parent::Union{GriddedAbilityTracker, LogGridAbilityTracker,
     StackedGridAbilityTracker}, ::Nothing, start) =
-    StackedGridAbilityTracker(parent, parent.density, start)
+    StackedGridAbilityTracker(parent, speculation_density(parent), start)
 speculative_tracker(parent::ConsAbilityTracker, seed::Tuple, start) =
     ConsAbilityTracker(speculative_tracker(parent.head, seed[1], start),
         speculative_tracker(parent.tail, seed[2], start))

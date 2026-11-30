@@ -58,7 +58,7 @@ export DistributionAbilityEstimator
 export variance, variance_given_mean, mean_1d
 export RiemannEnumerationIntegrator
 export get_integrator
-export LogGridIntegrator, LogGridAbilityTracker
+export LogGridIntegrator, LogGridAbilityTracker, LinearEvaluation, LogEvaluation
 export LogFunctionIntegrator
 export CalculationSpace, LinSpace, LogSpace, calculation_space
 export unsynced_responses, response_delta_style, MultiplicativeResponseDelta,
@@ -112,8 +112,9 @@ function AbilityTracker(bits...; integrator = nothing, ability_estimator = nothi
     tracker_type = find1_type(AbilityTracker, bits)
     tracker_type === nothing || return construct_tracker(tracker_type, estimator, integrator, bits)
     if estimator !== nothing && integrator !== nothing
-        return default_grid_tracker(calculation_space(distribution_estimator(estimator)),
-            distribution_estimator(estimator), integrator)
+        return configure_grid_evaluation(default_grid_tracker(
+            calculation_space(distribution_estimator(estimator)),
+            distribution_estimator(estimator), integrator), bits)
     end
     NullAbilityTracker()
 end
@@ -126,10 +127,10 @@ function compatible_tracker(bits...; integrator, ability_estimator, prefer_track
         return matching_tracker(space, tracker, integrator, ability_estimator)
     end
     requested = find1_type(AbilityTracker, bits)
-    @returnsome requested_grid_tracker(requested, ability_estimator, integrator)
+    @returnsome requested_grid_tracker(requested, ability_estimator, integrator) tracker->configure_grid_evaluation(tracker, bits)
     if prefer_tracked && requested === nothing && ability_estimator !== nothing
-        return automatic_grid_tracker(response_delta_style(ability_estimator),
-            space, ability_estimator, integrator)
+        return configure_grid_evaluation(automatic_grid_tracker(response_delta_style(ability_estimator),
+            space, ability_estimator, integrator), bits)
     end
     nothing
 end
