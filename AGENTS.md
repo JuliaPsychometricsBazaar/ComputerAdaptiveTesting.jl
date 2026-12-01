@@ -41,7 +41,8 @@ Follow the patterns already in the codebase rather than inventing new ones:
 
 ## Build, test, docs
 
-- Julia 1.13 or later in the 1.x series (`Project.toml` compat). CI tests 1.13.
+- Julia 1.13 or later in the 1.x series (`Project.toml` compat). CI tests 1.13 with
+  minimum dependencies and the latest 1.14 release, including prereleases.
 - Test: `julia --project=test test/runtests.jl` (includes Aqua and JET
   checks). `Pkg.test()` currently does not work — see issue #52.
 - Docs: `cd docs && ./build.sh` (needs R via CondaPkg; CI uses
