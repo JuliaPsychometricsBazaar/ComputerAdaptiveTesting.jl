@@ -14,6 +14,7 @@ using HypothesisTests: ExactSignedRankTest, SignTest, UnequalVarianceTTest,
 using StatsBase: median, sample!
 
 using DataFrames: DataFrame
+using DocStringExtensions: TYPEDEF
 using ComputerAdaptiveTesting: Stateful
 
 export run_random_comparison, run_comparison, run_warmup
@@ -343,12 +344,23 @@ end
 #   * From response memory
 #   * All (generate decision tree)
 
+"""
+$(TYPEDEF)
+
+Replay a `BareResponses` history against each CAT system on the same item bank.
+Each run initializes the systems with `item_bank` before replaying responses.
+
+`time_limit` is the elapsed time in seconds at which a timed operation causes
+its system to be dropped from subsequent replay steps.
+"""
 struct ReplayResponsesExecutionStrategy <: CatComparisonExecutionStrategy
+    item_bank::AbstractItemBank
     responses::BareResponses
     time_limit::Float64
 end
 
-ReplayResponsesExecutionStrategy(responses) = ReplayResponsesExecutionStrategy(responses, Inf)
+ReplayResponsesExecutionStrategy(item_bank, responses) =
+    ReplayResponsesExecutionStrategy(item_bank, responses, Inf)
 
 function should_run(comparison, name, cat, phase)
     return phase in keys(comparison.phases) &&
@@ -359,7 +371,10 @@ end
 # Which answer to use: From response memory
 function run_comparison(comparison::CatComparisonConfig{ReplayResponsesExecutionStrategy})
     strategy = comparison.strategy
-    current_cats = Dict(pairs(comparison.systems))
+    current_cats = Dict(
+        name => init_cat(system, strategy.item_bank)
+        for (name, system) in pairs(comparison.systems)
+    )
     function check_time(name, timer)
         if timer.time >= strategy.time_limit
             if name in keys(current_cats)

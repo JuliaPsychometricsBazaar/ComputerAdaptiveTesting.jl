@@ -42,5 +42,6 @@ using .Dummy
     include("./smoke.jl")
     include("./dt.jl")
     include("./stateful.jl")
+    include("./comparison.jl")
     include("./compat.jl")
 end
