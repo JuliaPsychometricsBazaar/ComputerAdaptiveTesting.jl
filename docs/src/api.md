@@ -4,6 +4,21 @@ CurrentModule = ComputerAdaptiveTesting
 
 # API reference
 
+## Replay a response history across CAT systems
+
+```julia
+using ComputerAdaptiveTesting.Comparison
+
+strategy = ReplayResponsesExecutionStrategy(item_bank, responses)
+config = CatComparisonConfig(; systems, strategy, callback)
+run_comparison(config)
+```
+
+Pass the bank that `responses::BareResponses` indexes. Each run passes that
+bank to the CAT factories or resets systems wrapped in `SelfResetSystem`.
+The callback receives `info.cat` and `info.items_answered`, starting with an
+empty CAT and ending with the full history for systems that finish the replay.
+
 ## Density integration policies
 
 `PosteriorAbilityEstimator(prior, LogSpace())` and
