@@ -1,4 +1,5 @@
-using QuickHeaps: BinaryHeap, FastMax, Node, get_val
+using Base.Order: By
+using QuickHeaps: BinaryHeap, FastMax
 using StatsBase: sample
 
 
@@ -10,7 +11,7 @@ function randomesque(
     k::Int
 )
     objective_state = init_thread(objective, responses)
-    heap = BinaryHeap{Node{Int, Float64}}(FastMax)
+    heap = BinaryHeap{Pair{Int, Float64}}(By(last, FastMax))
     sizehint!(heap, k)
     for item_idx in eachindex(items)
         if (findfirst(idx -> idx == item_idx, responses.responses.indices) !== nothing)
@@ -20,9 +21,9 @@ function randomesque(
         obj_val = compute_criterion(objective, objective_state, responses, item_idx)
 
         if length(heap) < k
-            push!(heap, Node(item_idx, obj_val))
-        elseif obj_val < get_val(peek(heap))
-            heap[1] = Node(item_idx, obj_val)
+            push!(heap, item_idx => obj_val)
+        elseif obj_val < last(peek(heap))
+            heap[1] = item_idx => obj_val
         end
     end
     if length(heap) >= 1

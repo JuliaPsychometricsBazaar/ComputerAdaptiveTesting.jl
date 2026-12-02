@@ -19,6 +19,7 @@ jobs:
       matrix:
         version:
           - '1.13'
+          - '~1.14.0-0'
         os:
           - ubuntu-latest
         arch:
@@ -37,14 +38,24 @@ jobs:
             project["workspace"]["projects"] = ["test"]
             open(io -> TOML.print(io, project), "Project.toml", "w")'
       - uses: julia-actions/cache@v1
+      - uses: julia-actions/julia-downgrade-compat@v2
+        if: ${{ matrix.version == '1.13' }}
+        with:
+          projects: '.,test'
       - name: Resolve test workspace dependencies
+        if: ${{ matrix.version != '1.13' }}
         run: julia --project=. -e 'using Pkg; Pkg.Registry.add(); Pkg.resolve()'
         env:
           JULIA_PKG_PRECOMPILE_AUTO: '0'
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+        with:
+          allow_reresolve: ${{ matrix.version != '1.13' }}
+          force_latest_compatible_version: ${{ matrix.version == '1.13' && 'false' || 'auto' }}
       - uses: julia-actions/julia-processcoverage@v1
+        if: ${{ matrix.version == '~1.14.0-0' }}
       - name: Upload coverage to Coveralls
+        if: ${{ matrix.version == '~1.14.0-0' }}
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           COVERALLS_SOURCE_HEADER: github-action
