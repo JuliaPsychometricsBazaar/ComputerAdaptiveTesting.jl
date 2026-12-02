@@ -240,6 +240,13 @@ function measure_all(comparison, system, cat, phase; kwargs...)
     ))
 end
 
+"""
+$(TYPEDEF)
+
+Benchmark next-item selection on progressively larger subsets of an item bank.
+By default, `time_limit` applies to next-item selection. Pass
+`include_setup_in_time_limit=true` to also count initialization and response seeding.
+"""
 struct IncreaseItemBankSizeExecutionStrategy <: CatComparisonExecutionStrategy
     item_bank::AbstractItemBank
     sizes::AbstractVector{Int}
@@ -247,17 +254,18 @@ struct IncreaseItemBankSizeExecutionStrategy <: CatComparisonExecutionStrategy
     starting_responses::Int
     shuffle::Bool
     time_limit::Float64
+    include_setup_in_time_limit::Bool
 
-    function IncreaseItemBankSizeExecutionStrategy(item_bank, sizes, args...)
+    function IncreaseItemBankSizeExecutionStrategy(item_bank, sizes, args...; include_setup_in_time_limit=false)
         if any((size > length(item_bank) for size in sizes))
             error("IncreaseItemBankSizeExecutionStrategy: No subset size can be greater than the number of items available in the item bank")
         end
-        new(item_bank, sizes, args...)
+        new(item_bank, sizes, args..., include_setup_in_time_limit)
     end
 end
 
-function IncreaseItemBankSizeExecutionStrategy(item_bank, sizes)
-    return IncreaseItemBankSizeExecutionStrategy(item_bank, sizes, 0, false, Inf)
+function IncreaseItemBankSizeExecutionStrategy(item_bank, sizes; kwargs...)
+    return IncreaseItemBankSizeExecutionStrategy(item_bank, sizes, Bool[], 0, false, Inf; kwargs...)
 end
 
 function run_warmup(comparison::CatComparisonConfig{IncreaseItemBankSizeExecutionStrategy})
@@ -317,10 +325,16 @@ function run_comparison(comparison::CatComparisonConfig{IncreaseItemBankSizeExec
                 :after_next_item,
                 next_item = next_item,
                 timing = timed_next_item,
+                init_time = init_time.time,
+                response_add_time = response_add_time.time,
                 num_items=size,
                 system_name=name
             )
-            if timed_next_item.time < strategy.time_limit
+            elapsed = timed_next_item.time
+            if strategy.include_setup_in_time_limit
+                elapsed = init_time.time + response_add_time.time + elapsed
+            end
+            if elapsed < strategy.time_limit
                 push!(next_current_cats, name)
             end
         end

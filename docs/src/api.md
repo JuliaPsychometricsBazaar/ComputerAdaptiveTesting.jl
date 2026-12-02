@@ -19,6 +19,13 @@ bank to the CAT factories or resets systems wrapped in `SelfResetSystem`.
 The callback receives `info.cat` and `info.items_answered`, starting with an
 empty CAT and ending with the full history for systems that finish the replay.
 
+## Benchmark next-item selection as an item bank grows
+
+`IncreaseItemBankSizeExecutionStrategy(item_bank, sizes, responses, starting_responses, false, time_limit)`
+applies the time limit to next-item selection. Pass `include_setup_in_time_limit=true`
+to also count CAT initialization and response seeding. The `:after_next_item`
+callback receives these two times as `info.init_time` and `info.response_add_time`.
+
 ## Density integration policies
 
 `PosteriorAbilityEstimator(prior, LogSpace())` and
