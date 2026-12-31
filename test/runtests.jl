@@ -1,8 +1,7 @@
 using Base.Filesystem: mktempdir
 using ComputerAdaptiveTesting
 using ComputerAdaptiveTesting.Aggregators
-using FittedItemBanks.DummyData: dummy_full, SimpleItemBankSpec, StdModel3PL,
-                                 VectorContinuousDomain, BooleanResponse, std_normal
+using FittedItemBanks.DummyData: dummy_full
 using FittedItemBanks
 using ComputerAdaptiveTesting.Responses
 using ComputerAdaptiveTesting.NextItemRules
@@ -38,6 +37,7 @@ using .Dummy
     include("./likelihood_weighted_criteria.jl")
     include("./ability_estimator_1d.jl")
     include("./ability_estimator_2d.jl")
+    include("./information.jl")
     include("./termination_conditions.jl")
     include("./smoke.jl")
     include("./dt.jl")

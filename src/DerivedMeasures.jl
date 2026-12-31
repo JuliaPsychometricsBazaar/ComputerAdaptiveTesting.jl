@@ -20,7 +20,6 @@ using ..NextItemRules: AbilityVariance, compute_criteria, compute_criterion, bes
 using PsychometricsBazaarBase.Integrators: AnyGridIntegrator, get_grid, normdenom
 using PsychometricsBazaarBase.IndentWrappers: indent
 using PsychometricsBazaarBase: IntegralCoeffs
-using PsychometricsBazaarBase: Differentiation
 
 export PointAndSpreadEstimator, MeanAndStdDevEstimator, LaplaceApproxEstimator, SpreadEstimator
 
@@ -94,7 +93,7 @@ function (est::LaplaceApproxEstimator)(tracked_responses::TrackedResponses)
     mode = est.optimizer(IntegralCoeffs.one, est.dist_est, tracked_responses)
     return (
         mode,
-        -Differentiation.double_derivative(logpdf(est.dist_est, tracked_responses), mode)
+        Aggregators.laplace_precision(logpdf(est.dist_est, tracked_responses), mode)
     )
 end
 

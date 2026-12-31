@@ -14,7 +14,7 @@ First 4 questions are centered on ability 1.
 The next ones are used to sanity check information/variance.
 """
 function mk_dummy_2d_data()
-    item_bank = ItemBankMirt2PL(
+    item_bank = ItemBank2PL(
         [0.8, 0.9, 1.1, 1.2, 0.99, 0.0, 0.99, 0.99],
         [1.0 1.0 1.0 1.0 1.0 1.0 2.0 1.0;
          1.0 1.0 1.0 1.0 1.0 1.0 1.0 2.0]
@@ -57,6 +57,33 @@ mle_mode_2d = ModeAbilityEstimator(lh_est_2d, optimizer_2d)
     @testset "Estimator: 2 mle mode" begin
         ans = mle_mode_2d(tracked_responses_2d)
         @test ans[1] + ans[2]≈2.0 atol=0.001
+    end
+
+    @testset "One-row banks retain vector abilities and category labels" begin
+        θ = 0.4
+        for model in (a -> ItemBank2PL([0.3], a),
+                a -> GRMItemBank(; thresholds = [[-0.5, 1.0]], discriminations = a))
+            scalar = ItemResponse(model([1.2]), 1)
+            bank = model(reshape([1.2], 1, 1))
+            info = NextItemRules.expected_item_information(ItemResponse(bank, 1), [θ])
+            @test size(info) == (1, 1)
+            @test only(info) ≈ NextItemRules.expected_item_information(scalar, θ)
+        end
+        bank = GRMItemBank(; thresholds = [[-0.5, 1.0]], discriminations = reshape([1.2, 0.7], 2, 1))
+        history = BareResponses(ResponseType(bank), [1], [3])
+        ability = [0.4, -0.5]
+        @test NextItemRules.responses_information(bank, history, ability) ≈
+              observed_item_information(ItemResponse(bank, 1), 3, ability)
+    end
+
+    @testset "3PL information under both linear parameterizations" begin
+        bank = ItemBank3PL([0.3], reshape([1.2, 0.7], 2, 1), 0.2)
+        θ = [0.4, -0.5]
+        expected = expected_item_information(ItemResponse(bank, 1), θ, AutomaticOnly())
+        for model in (bank, reparameterize(SlopeIntercept, bank))
+            ir = ItemResponse(model, 1)
+            @test NextItemRules.alt_expected_mirt_3pl_item_information(ir, θ) ≈ expected
+        end
     end
 
     @testset "2 dim information higher closer to current estimate" begin

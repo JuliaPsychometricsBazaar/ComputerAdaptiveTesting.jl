@@ -1,7 +1,6 @@
 @testset "Compat" begin
     using FittedItemBanks.DummyData: dummy_full
-    using FittedItemBanks: OneDimContinuousDomain, SimpleItemBankSpec, StdModel3PL,
-                        BooleanResponse
+    using FittedItemBanks: ItemBank3PL
     using ComputerAdaptiveTesting.Aggregators: TrackedResponses, NullAbilityTracker
     using ComputerAdaptiveTesting.TerminationConditions: FixedLength
     using ComputerAdaptiveTesting.NextItemRules: RandomNextItemRule
@@ -18,7 +17,7 @@
 
     (item_bank, abilities, true_responses) = dummy_full(
         Random.Xoshiro(42),
-        SimpleItemBankSpec(StdModel3PL(), OneDimContinuousDomain(), BooleanResponse());
+        ItemBank3PL;
         num_questions = 4,
         num_testees = 1
     )

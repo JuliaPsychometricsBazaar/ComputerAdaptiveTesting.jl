@@ -16,8 +16,8 @@ function data()
     !isempty(ARGS) && return deserialize(ARGS[1])
     rng = Xoshiro(42)
     n = 100_000
-    bank = GuessAndSlipItemBank(0.2rand(rng,n),0.2rand(rng,n),
-        ItemBank2PL(randn(rng,n), exp.(0.3randn(rng,n))))
+    guesses, slips = 0.2rand(rng, n), 0.2rand(rng, n)
+    bank = ItemBank4PL(randn(rng, n), exp.(0.3randn(rng, n)), guesses, slips)
     (; bank, ys=[true,false,false,true,true,false,false,false,false,false])
 end
 function makecat(mode, bank, ys)

@@ -14,8 +14,8 @@ using PsychometricsBazaarBase: Integrators
 function setup(; space = LinSpace(), backend = Integrators.FixedGridIntegrator,
         n = 24, history_length = 6,
         points = collect(range(-4, 4; length = 33)),
-        bank = GuessAndSlipItemBank(fill(0.12, n), fill(0.08, n),
-            ItemBank2PL(collect(range(-2, 2; length = n)), fill(1.4, n))))
+        bank = ItemBank4PL(collect(range(-2, 2; length = n)), fill(1.4, n),
+            fill(0.12, n), fill(0.08, n)))
     grid = backend(points)
     dist = PosteriorAbilityEstimator(space)
     tracker = AbilityTracker(GriddedAbilityTracker, dist, grid)
@@ -40,9 +40,9 @@ function generic_values(criterion, history)
     [compute_criterion(criterion, spec, history, i) for i in eachindex(history.item_bank)]
 end
 
-function reference_2pl(grid, prior, difficulties, slopes, history)
+function reference_2pl(grid, prior, difficulties, discriminations, history)
     xs = promote_type(Float64, eltype(grid)).(grid)
-    p(i, x, y) = inv(1 + exp((y ? -1 : 1) * slopes[i] * (x - difficulties[i])))
+    p(i, x, y) = inv(1 + exp((y ? -1 : 1) * discriminations[i] * (x - difficulties[i])))
     density = [pdf(prior, x) * prod(p(r.index, x, r.value) for r in history; init=1.0)
                for x in xs]
     theta = sum(xs .* density) / sum(density)
@@ -66,8 +66,8 @@ density_eltype(density::Integrators.LogGridWeights) = eltype(density.weights)
     grid = Integrators.FixedGridIntegrator(xs)
     prior = Normal(0.35f0, 1.1f0)
     difficulties = Float32[-1.7, -0.9, -0.3, 0.6, 1.4, 2.1]
-    slopes = Float32[0.9, 1.6, 1.1, 1.4, 1.3, 0.8]
-    bank = TransferItemBank(Logistic(0f0, 1f0), difficulties, slopes)
+    discriminations = Float32[0.9, 1.6, 1.1, 1.4, 1.3, 0.8]
+    bank = CdfItemBank(Logistic(0f0, 1f0); difficulties, discriminations)
     dist = PosteriorAbilityEstimator(prior, space)
     tracker = AbilityTracker(GriddedAbilityTracker, dist, grid)
     integral = AbilityIntegrator(grid, tracker)
@@ -80,7 +80,7 @@ density_eltype(density::Integrators.LogGridWeights) = eltype(density.weights)
     criterion = cat.rules.next_item.criterion
 
     function check(history, committed)
-        ref = reference_2pl(xs, prior, difficulties, slopes, history.responses)
+        ref = reference_2pl(xs, prior, difficulties, discriminations, history.responses)
         state = init_thread(criterion, history)
         @test state isa NextItemRules.PreparedGridMEPV
         @test state.grid isa Vector{Float32}
@@ -134,7 +134,7 @@ density_eltype(density::Integrators.LogGridWeights) = eltype(density.weights)
     for wide_prior in (true, false)
         mixed_dist = PosteriorAbilityEstimator(wide_prior ? Normal() : prior, space)
         mixed_bank = wide_prior ? bank :
-            TransferItemBank(Logistic(), Float64.(difficulties), Float64.(slopes))
+            ItemBank2PL(Float64.(difficulties), Float64.(discriminations))
         mixed_tracker = AbilityTracker(GriddedAbilityTracker, mixed_dist, grid)
         mixed_integral = AbilityIntegrator(grid, mixed_tracker)
         mixed_point = MeanAbilityEstimator(mixed_dist, mixed_integral)
@@ -376,7 +376,7 @@ end
         @test compute_criteria(custom32.criterion, custom32.history) ≈
               generic_values(custom32.reference, custom32.history) rtol=3e-6
 
-        certain = GuessAndSlipItemBank(ones(1), zeros(1), ItemBank2PL([0.], [1.]))
+        certain = ItemBank4PL([0.], [1.], 1.0, 0.0)
         zero_case = setup(; bank=certain, n=1, history_length=0)
         ordinary = zero_case.criterion
         zero_state = init_thread(ordinary, zero_case.history)
@@ -395,8 +395,8 @@ end
             xs = T.(range(-4, 4; length=33))
             prior = Normal(zero(T), one(T))
             difficulties = T[-2, -1, 0, 1, 2]
-            slopes = ones(T, 5)
-            bank = TransferItemBank(Logistic(zero(T), one(T)), difficulties, slopes)
+            discriminations = ones(T, 5)
+            bank = CdfItemBank(Logistic(zero(T), one(T)); difficulties, discriminations)
             grid = Integrators.FixedGridIntegrator(xs)
             dist = PosteriorAbilityEstimator(prior, space)
             tracker = AbilityTracker(GriddedAbilityTracker, dist, grid)
@@ -413,7 +413,7 @@ end
             @test density_eltype(state.density) === T
             @test all(s -> density_eltype(s) === T, state.scratch)
             @test compute_criterion(criterion.criterion, history) isa T
-            ref = reference_2pl(xs, prior, difficulties, slopes, history.responses)
+            ref = reference_2pl(xs, prior, difficulties, discriminations, history.responses)
             actual = compute_criteria(criterion, history)
             @test eltype(actual) === T
             @test actual ≈ ref.scores rtol=16eps(T)
@@ -434,13 +434,26 @@ end
             (2, scores[2])
     end
 
-    @testset "Polytomous per-outcome fallback" begin
-        bank = FittedItemBanks.OneDimensionItemBankAdapter(
-            NominalItemBank([[-1.0, 0.0, 1.0]], [1.0], [[-0.5, 0.0, 0.5]]))
-        (; history, criterion, reference) = setup(; space = LogSpace(), bank,
-            n = 1, history_length = 0)
-        @test init_thread(criterion, history) isa NextItemRules.PreparedGridMEPV
+    @testset "Nonlinear binary predictor" begin
+        curve = MonotonicPolynomial([0.1], [[1.0, 0.0, 0.25]])
+        bank = GuessAndSlipItemBank(CdfItemBank(Logistic(), curve); guesses = 0.2)
+        (; history, criterion, reference) = setup(; bank, n = 1, history_length = 0)
+        @test init_thread(criterion, history).scratch isa NTuple{2, AbstractVector}
         @test compute_criteria(criterion, history) ≈ generic_values(reference, history) rtol=1e-12
+    end
+
+    @testset "Polytomous per-outcome fallback" begin
+        nominal = NominalItemBank(; ranks = [[-1.0, 0.0, 1.0]],
+            discriminations = [1.0], cut_points = [[-0.5, 0.0, 0.5]])
+        steps = Thresholds([[-0.5, 1.0]])
+        for bank in (nominal, GRMItemBank(steps), GPCMItemBank(steps)),
+                space in (LinSpace(), LogSpace())
+            (; history, criterion, reference) = setup(; space, bank, n = 1, history_length = 0)
+            state = init_thread(criterion, history)
+            @test state isa NextItemRules.PreparedGridMEPV
+            @test !(state.scratch isa Tuple)
+            @test compute_criteria(criterion, history) ≈ generic_values(reference, history) rtol=1e-12
+        end
     end
 end
 

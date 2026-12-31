@@ -109,7 +109,7 @@ Distributions.logpdf(est::TestLogDensity, ::TrackedResponses) = est.f
     end
 
     @testset "Vector and matrix moments" begin
-        mirt = ItemBankMirt2PL([0.0], reshape([1.0, 1.0], 2, 1))
+        mirt = ItemBank2PL([0.0], reshape([1.0, 1.0], 2, 1))
         r = TrackedResponses(BareResponses(ResponseType(mirt)), mirt)
         prior = MvNormal([-0.6, 0.3], [1.0 -0.3; -0.3 0.7])
         dist = TestLogDensity(x -> -1000 + logpdf(prior, x))

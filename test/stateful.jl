@@ -1,8 +1,7 @@
 @testset "Stateful" begin
     using ComputerAdaptiveTesting: CatRules
     using FittedItemBanks.DummyData: dummy_full
-    using FittedItemBanks: OneDimContinuousDomain, SimpleItemBankSpec, StdModel3PL,
-                        BooleanResponse
+    using FittedItemBanks: ItemBank3PL
     using ComputerAdaptiveTesting.TerminationConditions: FixedLength
     using ComputerAdaptiveTesting.NextItemRules: RandomNextItemRule
     using ComputerAdaptiveTesting: Stateful
@@ -13,12 +12,12 @@
     using .Dummy
     using Random
 
-    rng = Random.default_rng(42)
+    rng = Random.Xoshiro(42)
 
     # Create test data
     (item_bank, abilities, true_responses) = dummy_full(
         rng,
-        SimpleItemBankSpec(StdModel3PL(), OneDimContinuousDomain(), BooleanResponse());
+        ItemBank3PL;
         num_questions = 4,
         num_testees = 2
     )

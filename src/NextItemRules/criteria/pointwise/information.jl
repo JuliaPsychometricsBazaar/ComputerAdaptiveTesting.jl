@@ -9,17 +9,9 @@ function compute_criterion(
     ability,
     category
 )
-    actual = -Differentiation.double_derivative((ability -> log_resp(ir, category, ability)), ability) .* resp(ir, category, ability)
-    -actual
-end
-
-function compute_criterion_vec(
-    ::ObservedInformationPointwiseItemCategoryCriterion,
-    ir::ItemResponse,
-    ability
-)
-    actual = -Differentiation.double_derivative((ability -> log_resp_vec(ir, ability)), ability) .* resp_vec(ir, ability)
-    -actual
+    p = resp(ir, category, ability)
+    iszero(p) && return zero(p)
+    -p * observed_item_information(ir, category, ability)
 end
 
 function power_summary(io::IO, ::ObservedInformationPointwiseItemCategoryCriterion)
@@ -37,19 +29,10 @@ function compute_criterion(
     ability,
     category
 )
-    actual = ForwardDiff.derivative(ability -> resp(ir, category, ability), ability) ^ 2 / resp(ir, category, ability)
-    -actual
+    logp, score = DI.value_and_derivative(
+        x -> log_resp(ir, category, x), DI.AutoForwardDiff(), ability)
+    logp == -Inf ? zero(score) : -abs2(exp(logp / 2) * score)
 end
-
-function compute_criterion_vec(
-    ::RawEmpiricalInformationPointwiseItemCategoryCriterion,
-    ir::ItemResponse,
-    ability
-)
-    actual = ForwardDiff.derivative(ability -> resp_vec(ir, ability), ability) .^ 2 ./ resp_vec(ir, ability)
-    -actual
-end
-
 
 function power_summary(io::IO, ::RawEmpiricalInformationPointwiseItemCategoryCriterion)
     println(io, "Raw empirical pointwise item-category information")
@@ -82,46 +65,31 @@ function compute_criterion(
     ability,
     category
 )
-    actual = -compute_criterion(
-        RawEmpiricalInformationPointwiseItemCategoryCriterion(),
-        ir,
-        ability,
-        category
-    ) .- Differentiation.double_derivative((ability -> resp(ir, category, ability)), ability)
-    -actual
-end
-
-function compute_criterion_vec(
-    ::EmpiricalInformationPointwiseItemCategoryCriterion,
-    ir::ItemResponse,
-    ability
-)
-    actual = -compute_criterion_vec(
-        RawEmpiricalInformationPointwiseItemCategoryCriterion(),
-        ir,
-        ability
-    ) .- Differentiation.double_derivative((ability -> resp_vec(ir, ability)), ability)
-    -actual
+    raw = compute_criterion(RawEmpiricalInformationPointwiseItemCategoryCriterion(),
+        ir, ability, category)
+    raw + DI.second_derivative(x -> resp(ir, category, x), DI.AutoForwardDiff(), ability)
 end
 
 function power_summary(io::IO, ::EmpiricalInformationPointwiseItemCategoryCriterion)
     println(io, "Empirical pointwise item-category information")
 end
 
-#=
-"""
-This implements Fisher information as a pointwise item criterion.
-It uses ForwardDiff to find the second derivative of the log prob for the current item and ability estimate.
-It then uses the expected outcome at the given ability estimate to weight the outcomes.
+const InformationCategoryCriterion = Union{
+    ObservedInformationPointwiseItemCategoryCriterion,
+    RawEmpiricalInformationPointwiseItemCategoryCriterion,
+    EmpiricalInformationPointwiseItemCategoryCriterion}
 
-\[
-E_{\thetaHAT}(log(\frac{d^2 log\thetaHAT}{d\theta))
-\]
-"""
-=#
+function compute_criterion_vec(c::InformationCategoryCriterion, ir::ItemResponse, ability)
+    map(k -> compute_criterion(c, ir, ability, k), responses(ir))
+end
+
 struct TotalItemInformation{PointwiseItemCategoryCriterionT <: PointwiseItemCategoryCriterion} <: PointwiseItemCriterion
     pcic::PointwiseItemCategoryCriterionT
 end
+
+# The three category decompositions sum to the same Fisher information.
+compute_criterion(::TotalItemInformation{<:InformationCategoryCriterion},
+    ir::ItemResponse, ability) = -expected_item_information(ir, ability)
 
 function compute_criterion(
     tii::TotalItemInformation,

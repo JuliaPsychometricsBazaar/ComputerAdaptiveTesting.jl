@@ -50,10 +50,8 @@ end
 mepv_density(density) = density
 mepv_density(density::Aggregators.LinearGridDensity) = density.weights
 
-const PairedMEPVBank = Union{TransferItemBank, SlopeInterceptTransferItemBank,
-    CdfMirtItemBank, SlopeInterceptMirtItemBank}
 paired_mepv_bank(::AbstractItemBank) = false
-paired_mepv_bank(::PairedMEPVBank) = true
+paired_mepv_bank(::CdfItemBank) = true
 paired_mepv_bank(bank::GuessAndSlipItemBank) = paired_mepv_bank(bank.inner_bank)
 
 paired_mepv_bank(::AbstractVector, bank) = paired_mepv_bank(bank)
