@@ -45,12 +45,26 @@ defaults or switch to the explicit form.
 
 ## Item banks
 
-Item banks are the source of items for the test. The basic definitions are
-provided by
-[FittedItemBanks.jl](https://juliapsychometricsbazaar.github.io/FittedItemBanks.jl/)
-and can be fit to data using
-[RIrtWrappers.jl](https://juliapsychometricsbazaar.github.io/RIrtWrappers.jl/stable/).
-See the documentation pages of those packages for more information.
+```jldoctest
+julia> using FittedItemBanks
+
+julia> scalar = ItemBank2PL([0.0, 0.5], [1.0, 1.2]);
+
+julia> multidimensional = ItemBank2PL([0.0, 0.5], [1.0 0.2; 0.3 1.2]);
+
+julia> domdims(scalar), domdims(multidimensional)
+(0, 2)
+```
+
+Pass a vector of discriminations for scalar abilities and a matrix with
+one column per item for vector abilities. Even a one-row matrix expects
+a vector such as `[0.5]`. The same convention applies to `ItemBank3PL`
+and `ItemBank4PL`.
+
+See [FittedItemBanks.jl](https://juliapsychometricsbazaar.github.io/FittedItemBanks.jl/)
+for other models and
+[RIrtWrappers.jl](https://juliapsychometricsbazaar.github.io/RIrtWrappers.jl/stable/)
+for fitting banks to response data.
 
 ## Choosing linear or log-space integration
 
@@ -200,11 +214,17 @@ ComputerAdaptiveTesting.NextItemRules.ExhaustiveSearch
 
 ### Evaluating item and state merit with `ItemCriterion` and `StateCriterion`
 
-The `ItemCriterion` abstract type is used to rate items according to how good
-they are as a candidate for the next item. A typical example is
-`InformationItemCriterion`, which using the current ability estimate ``\theta``
-and the item response function ```irf``` to calculate each item's information
-``\frac{irf_θ'^2}{irf_θ * (1 - irf_θ)}``.
+For scalar abilities, use `InformationItemCriterion(estimator)` to select the
+item with the largest expected Fisher information. FittedItemBanks computes
+information analytically where possible and uses automatic differentiation
+for models without analytical derivatives.
+
+For vector abilities, `DRuleItemCriterion(estimator)` maximizes the determinant
+of the information matrix after adding the candidate. `TRuleItemCriterion(estimator)`
+maximizes its trace. Both rules evaluate the administered items at the current
+ability estimate once per scan. The D-rule uses a Cholesky factorization for
+rank-one updates when possible. It evaluates determinants directly when the
+history is singular, so early candidates can tie at zero.
 
 Within this, you can use `ExpectationBasedItemCriterion` as an adapter. It
 takes a `ResponseExpectation`: either `PointResponseExpectation` or
