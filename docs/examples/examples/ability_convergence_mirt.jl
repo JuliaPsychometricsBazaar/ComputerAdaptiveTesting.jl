@@ -6,78 +6,44 @@
 
 #md # How abilities converge on simulated MIRT data
 
-# # Running a CAT based on a synthetic correct/incorrect MIRT model
-#
-# This example shows how to run a CAT based on a synthetic correct/incorrect
-# MIRT model.
-
-# Import order is important. We put ComputerAdaptiveTesting last so we get the
-# extra dependencies.
-using Makie
-import Pkg
-import Random
-using Distributions: Normal, cdf
-using AlgebraOfGraphics
-using ComputerAdaptiveTesting
-using ComputerAdaptiveTesting.Sim: auto_responder
-using ComputerAdaptiveTesting.NextItemRules: DRuleItemCriterion
-using ComputerAdaptiveTesting.TerminationConditions: FixedLength
-using ComputerAdaptiveTesting.Aggregators: PosteriorAbilityEstimator,
-    MeanAbilityEstimator, LikelihoodAbilityEstimator
+using Random: Xoshiro
 using FittedItemBanks
-import PsychometricsBazaarBase.IntegralCoeffs
-using PsychometricsBazaarBase.Integrators
-using PsychometricsBazaarBase.ConstDistributions: normal_scaled_logistic
+using FittedItemBanks.DummyData: dummy_full
+using ComputerAdaptiveTesting
+using ComputerAdaptiveTesting.Aggregators: PosteriorAbilityEstimator, MeanAbilityEstimator
+using ComputerAdaptiveTesting.TerminationConditions: FixedLength
+using ComputerAdaptiveTesting.NextItemRules: DRuleItemCriterion
+using ComputerAdaptiveTesting.Sim: auto_responder
+using PsychometricsBazaarBase.Integrators: MultiDimFixedGKIntegrator
+using Makie
 using AdaptiveTestPlots
 
 @automakie()
 
-# Now we are read to generate our synthetic data using the supplied DummyData
-# module. We generate an item bank with 100 items and fake responses for 3
-# testees.
+# Generate ten 4PL items for two ability dimensions. Each column of
+# `abilities` and the matching column of `responses` describe one testee.
 dims = 2
-using FittedItemBanks.DummyData: dummy_full, std_mv_normal, SimpleItemBankSpec, StdModel4PL
-using ComputerAdaptiveTesting.Responses: BooleanResponse
-# TODO: pass in dims
-(item_bank, abilities, responses) = dummy_full(Random.default_rng(42),
-    SimpleItemBankSpec(StdModel4PL(), VectorContinuousDomain(), BooleanResponse()),
-    dims;
-    num_questions = 10,
-    num_testees = 2)
+item_bank, abilities, responses = dummy_full(Xoshiro(42), ItemBank4PL, dims;
+    num_questions = 10, num_testees = 2)
 
-# Simulate a CAT for each testee and record it using CatRecorder.
-# CatRecorder collects information which can be used to draw different types of plots.
-max_questions = 9
-integrator = CubaIntegrator([-6.0, -6.0], [6.0, 6.0], CubaVegas(); rtol = 1e-2)
-ability_estimator = MeanAbilityEstimator(PosteriorAbilityEstimator(std_mv_normal(dims)),
-    integrator)
-rules = CatRules(ability_estimator,
-    DRuleItemCriterion(ability_estimator),
-    FixedLength(max_questions))
+# Estimate the posterior mean after each response and select the next
+# item using the determinant of the information matrix.
+integrator = MultiDimFixedGKIntegrator(fill(-6.0, dims), fill(6.0, dims), 31)
+ability_estimator = MeanAbilityEstimator(PosteriorAbilityEstimator(; ncomp = dims), integrator)
+rules = CatRules(ability_estimator, DRuleItemCriterion(ability_estimator), FixedLength(9))
 
-# XXX: We shouldn't need to specify xs here since the distributions are not used -- rework
-points = 3
-xs = repeat(range(-2.5, 2.5, length = points)', dims, 1)
-raw_estimator = LikelihoodAbilityEstimator()
-recorder = CatRecorder(xs,
-    responses,
-    integrator,
-    raw_estimator,
-    ability_estimator,
-    abilities)
-for testee_idx in axes(responses, 2)
-    @debug "Running for testee" testee_idx
-    tracked_responses, θ = run_cat(CatLoop(rules = rules,
-            get_response = auto_responder(@view responses[:, testee_idx]),
-            new_response_callback = (tracked_responses, terminating) -> recorder(tracked_responses,
-                testee_idx,
-                terminating)),
-        item_bank)
-    true_θ = abilities[:, testee_idx]
-    abs_err = sum(abs.(θ .- true_θ))
-    @info "convergence" true_θ θ abs_err
+# Plot the estimate for each dimension against the simulated value (dashed).
+fig = Figure()
+for (i, answers) in enumerate(eachcol(responses))
+    estimates = Vector{Float64}[]
+    loop = CatLoop(; rules, get_response = auto_responder(answers),
+        new_response_callback = (history, _) -> push!(estimates, ability_estimator(history)))
+    run_cat(loop, item_bank)
+    for d in 1:dims
+        ax = Axis(fig[i, d]; title = "Testee $i, dimension $d",
+            xlabel = "Items answered", ylabel = "Ability")
+        lines!(ax, [estimate[d] for estimate in estimates])
+        hlines!(ax, abilities[d, i]; linestyle = :dash)
+    end
 end
-
-# Make a plot showing how the estimated value converges during the CAT.
-conv_lines_fig = ability_convergence_lines(recorder; abilities = abilities)
-conv_lines_fig
+fig

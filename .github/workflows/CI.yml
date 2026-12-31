@@ -84,6 +84,10 @@ jobs:
       - uses: julia-actions/setup-julia@v1
         with:
           version: '1.13'
+      - name: Resolve documentation sources before building dependencies
+        run: julia --project=docs -e 'using Pkg; Pkg.Registry.add(); Pkg.resolve()'
+        env:
+          JULIA_PKG_PRECOMPILE_AUTO: '0'
       - uses: julia-actions/julia-buildpkg@v1
         with:
           project: 'docs'

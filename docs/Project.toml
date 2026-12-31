@@ -26,3 +26,8 @@ RIrtWrappers = "3c499bf4-8795-40ff-83c0-5639be88f347"
 UrlDownload = "856ac37a-3032-4c1c-9122-f86d88358c8b"
 WGLMakie = "276b4fcb-3e11-5398-bf8b-a0c2d153d008"
 ZipFile = "a5390f91-8eb1-5f08-bee0-b1d1ffed6cea"
+
+# Use AdaptiveTestPlots #5 and RIrtWrappers #15 until compatible releases are registered.
+[sources]
+AdaptiveTestPlots = {url = "https://github.com/JuliaPsychometricsBazaar/AdaptiveTestPlots.jl.git", rev = "5252584e670d08105f30fa20b89e69e76d8b7b1c"}
+RIrtWrappers = {url = "https://github.com/JuliaPsychometricsBazaar/RIrtWrappers.jl.git", rev = "1d38455f8d0e3a7d6908fadc461dd6dcbf932684"}

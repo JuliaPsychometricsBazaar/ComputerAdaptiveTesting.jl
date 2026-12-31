@@ -1,21 +1,16 @@
 # ---
-# title: Running a CAT based based on real response data
+# title: Running a CAT based on real response data
 # id: vocab_iq
 # execute: false
 # ---
 
-#md # Running a CAT based based on real response data
+#md # Running a CAT based on real response data
 #
-# This example shows how to run a CAT end-to-end on real data.
-#
-# First a 1-dimensional IRT model is fitted based on open response data to the
-# vocabulary IQ test using the IRTSupport package which internally, this uses
-# the `mirt` R package. Next, the model is used to administer the test
-# interactively.
+# Use `RIrtWrappers.Mirt.fit_4pl` to fit a 4PL model to vocabulary test
+# responses with the R package `mirt`. Then administer the test interactively.
 
-using Base.Filesystem
 using ComputerAdaptiveTesting
-using FittedItemBanks.DummyData: std_normal
+using PsychometricsBazaarBase.ConstDistributions: std_normal
 using ComputerAdaptiveTesting.Sim
 using ComputerAdaptiveTesting.NextItemRules
 using ComputerAdaptiveTesting.TerminationConditions
