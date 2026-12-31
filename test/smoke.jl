@@ -1,21 +1,18 @@
-#(item_bank, abilities, responses) = dummy_full(Random.default_rng(42), SimpleItemBankSpec(StdModel4PL(), VectorContinuousDomain(), BooleanResponse()), 2; num_questions=100, num_testees=3)
-
 using Random
 using ComputerAdaptiveTesting
 using ComputerAdaptiveTesting.Aggregators
 using ComputerAdaptiveTesting.TerminationConditions
 using ComputerAdaptiveTesting.Sim
 using FittedItemBanks
-using FittedItemBanks.DummyData: dummy_full, SimpleItemBankSpec, StdModel3PL,
-                                 VectorContinuousDomain, BooleanResponse, std_normal
+using FittedItemBanks.DummyData: dummy_full
 
 include("./dummy.jl")
 using .Dummy
 
 @testset "Smoke test 1d" begin
     (item_bank, abilities, true_responses) = dummy_full(
-        Random.default_rng(42),
-        SimpleItemBankSpec(StdModel3PL(), OneDimContinuousDomain(), BooleanResponse());
+        Random.Xoshiro(42),
+        ItemBank3PL;
         num_questions = 4,
         num_testees = 2
     )
@@ -54,10 +51,3 @@ using .Dummy
         end
     end
 end
-
-#=
-@testset "Smoke test 2d" begin
-    Random.seed!(42)
-    (item_bank, abilities, responses) = dummy_mirt_4pl(2; num_questions=4, num_testees=2)
-end
-=#

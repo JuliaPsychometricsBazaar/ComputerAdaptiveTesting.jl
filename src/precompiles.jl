@@ -2,9 +2,9 @@ using PrecompileTools: @compile_workload, @setup_workload
 
 @setup_workload begin
     using PsychometricsBazaarBase: Integrators
-    using FittedItemBanks: SimpleItemBankSpec, StdModel2PL, OneDimContinuousDomain, BooleanResponse
+    using FittedItemBanks: ItemBank2PL
     using FittedItemBanks.DummyData: dummy_item_bank
-    using Random: default_rng
+    using Random: Xoshiro
     using .Aggregators: LikelihoodAbilityEstimator, MeanAbilityEstimator, GriddedAbilityTracker,
                         AbilityIntegrator
     using .NextItemRules: preallocate, ExhaustiveSearch, ItemCriterionRule,
@@ -12,9 +12,7 @@ using PrecompileTools: @compile_workload, @setup_workload
     using .Stateful: Stateful
     using .ComputerAdaptiveTesting: CatRules
 
-    rng = default_rng(42)
-    spec = SimpleItemBankSpec(StdModel2PL(), OneDimContinuousDomain(), BooleanResponse())
-    item_bank = dummy_item_bank(rng, spec, 2)
+    item_bank = dummy_item_bank(Xoshiro(42), ItemBank2PL, 2)
     @compile_workload begin
         integrator = Integrators.even_grid(-6.0, 6.0, 61)
         lh_ability_est = LikelihoodAbilityEstimator()

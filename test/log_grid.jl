@@ -192,7 +192,7 @@ end
         @test predictions[1] ≈ Float64(inv(1 + exp(big(40))))
         @test_throws DomainError MeanAbilityEstimator(PosteriorAbilityEstimator(Uniform(-1, 1)), integral)(empty_responses)
         @test_throws ArgumentError MeanAbilityEstimator(posterior, LogGridIntegrator(FixedGridIntegrator(Float64[])))(empty_responses)
-        certain = FixedGuessItemBank(1.0, bank)
+        certain = GuessAndSlipItemBank(bank; guesses = 1.0)
         impossible = TrackedResponses(BareResponses(ResponseType(certain), [1], [false]), certain)
         @test_throws DomainError MeanAbilityEstimator(posterior, LogGridIntegrator(grid))(impossible)
         tracker = LogGridAbilityTracker(posterior, grid)
@@ -209,7 +209,7 @@ end
     end
 
     @testset "Matrix moments and nominal predictions" begin
-        mirt = ItemBankMirt2PL([0.0], reshape([1.0, 1.0], 2, 1))
+        mirt = ItemBank2PL([0.0], reshape([1.0, 1.0], 2, 1))
         xs2 = [[x, y] for x in -2.0:1.0:2.0 for y in -2.0:1.0:2.0]
         dist = PosteriorAbilityEstimator(MvNormal(zeros(2), ones(2)))
         history2 = BareResponses(ResponseType(mirt), [1], [true])
@@ -227,7 +227,8 @@ end
         raw = intval(integral(x -> x * x', 2, dist, tracked))
         @test Float64.(raw) ≈ sum(pdf(dist, tracked, x) * x * x' for x in xs2)
 
-        nominal = NominalItemBank([[-1.0, 0.0, 1.0]], reshape([1.0, 0.5], 2, 1), [[-0.5, 0.0, 0.5]])
+        nominal = NominalItemBank(; ranks = [[-1.0, 0.0, 1.0]],
+            discriminations = reshape([1.0, 0.5], 2, 1), cut_points = [[-0.5, 0.0, 0.5]])
         r = TrackedResponses(BareResponses(ResponseType(nominal)), nominal)
         integral = LogGridIntegrator(FixedGridIntegrator(xs2))
         prediction = response_expectation(dist, integral, r, 1)

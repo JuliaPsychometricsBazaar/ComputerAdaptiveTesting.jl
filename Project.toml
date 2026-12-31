@@ -4,13 +4,14 @@ version = "0.4.1"
 authors = ["Frankie Robertson"]
 
 [workspace]
-projects = ["docs", "test"]
+projects = ["test"]
 
 [deps]
 Accessors = "7d9f7c33-5ae7-4f3b-8dc6-eff91059b697"
 AutoHashEquals = "15f4f7f2-30c1-5605-9d31-71845cf9641f"
 DataAPI = "9a962f9c-6df0-11e9-0e5d-c546b8b5ee8a"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
 EffectSizes = "e248de7e-9197-5860-972e-353a2af44d75"
@@ -42,11 +43,12 @@ Accessors = "^0.1.12"
 AutoHashEquals = "2"
 DataAPI = "1.16.0"
 DataFrames = "1.6.1"
+DifferentiationInterface = "0.7"
 Distributions = "^0.25.88"
 DocStringExtensions = " ^0.9"
 EffectSizes = "^1.0.1"
 ElasticArrays = "1.2.12"
-FittedItemBanks = "^0.7.7"
+FittedItemBanks = "^0.8.0"
 ForwardDiff = "1.1"
 HypothesisTests = "^0.10.12, ^0.11.0"
 LinearAlgebra = "^1.12"
@@ -55,7 +57,7 @@ Mmap = "^1.11"
 PrecompileTools = "1.2.1"
 PrettyPrinting = "0.4.2"
 PrettyTables = "3"
-PsychometricsBazaarBase = "^0.8.11"
+PsychometricsBazaarBase = "^0.9.0"
 QuickHeaps = "0.3"
 Random = "^1.11"
 Reexport = "1"

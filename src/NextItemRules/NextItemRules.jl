@@ -12,7 +12,7 @@ module NextItemRules
 
 using DocStringExtensions: FUNCTIONNAME, TYPEDEF, TYPEDFIELDS
 using PsychometricsBazaarBase.Parameters
-using LinearAlgebra: det, tr
+using LinearAlgebra: det, tr, cholesky, Symmetric, issuccess
 using Random: AbstractRNG, Xoshiro
 
 using ..Responses: BareResponses
@@ -24,12 +24,13 @@ using PsychometricsBazaarBase.ConfigTools: @requiresome, @returnsome,
 using PsychometricsBazaarBase.Integrators: Integrator, intval
 using PsychometricsBazaarBase: Integrators
 using PsychometricsBazaarBase.Optimizers: Optimizer
-using PsychometricsBazaarBase: Differentiation
+import DifferentiationInterface as DI
 using PsychometricsBazaarBase.IndentWrappers: indent
 import PsychometricsBazaarBase.IntegralCoeffs
 using FittedItemBanks: AbstractItemBank, DiscreteDomain, DomainType,
-                       TransferItemBank, SlopeInterceptTransferItemBank,
-                       CdfMirtItemBank, SlopeInterceptMirtItemBank, GuessAndSlipItemBank,
+                       CdfItemBank, GuessAndSlipItemBank,
+                       expected_item_information, observed_item_information,
+                       expected_item_information_factor, RankOneInformation, add_information!,
                        ResponseType, BooleanResponse,
                        ItemResponse, OneDimContinuousDomain, domdims, item_params,
                        resp, resp_vec, log_resp, log_resp_vec, responses, subset_view
@@ -39,7 +40,6 @@ using ..Aggregators: covariance_matrix, get_dist_est_and_integrator
 using Base.Threads
 using Base.Order
 using StaticArrays: SVector
-import ForwardDiff
 import Base: show
 
 export ExpectationBasedItemCriterion, AbilityVariance, init_thread

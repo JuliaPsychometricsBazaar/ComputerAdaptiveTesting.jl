@@ -3,9 +3,7 @@ module Dummy
 using ComputerAdaptiveTesting.NextItemRules
 using ComputerAdaptiveTesting.Aggregators
 using ComputerAdaptiveTesting.Responses
-using FittedItemBanks.DummyData: dummy_full, SimpleItemBankSpec, StdModel3PL,
-                                 VectorContinuousDomain, BooleanResponse, std_normal,
-                                 OneDimContinuousDomain
+using PsychometricsBazaarBase.ConstDistributions: std_normal
 using PsychometricsBazaarBase.Integrators
 using PsychometricsBazaarBase.Optimizers
 using Optim

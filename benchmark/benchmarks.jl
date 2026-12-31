@@ -4,7 +4,7 @@ using ComputerAdaptiveTesting
 using Random: Xoshiro
 using StatsBase: sample
 using FittedItemBanks
-using FittedItemBanks.DummyData: dummy_full, SimpleItemBankSpec, StdModel4PL
+using FittedItemBanks.DummyData: dummy_full
 using ComputerAdaptiveTesting.Aggregators
 using PsychometricsBazaarBase.Optimizers
 using PsychometricsBazaarBase.Integrators: even_grid
@@ -23,7 +23,7 @@ function prepare_4pls(group)
     rng = Xoshiro(42)
     (item_bank, abilities, responses) = dummy_full(
         rng,
-        SimpleItemBankSpec(StdModel4PL(), OneDimContinuousDomain(), BooleanResponse());
+        ItemBank4PL;
         num_questions = 20,
         num_testees = 1
     )

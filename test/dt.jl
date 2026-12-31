@@ -1,6 +1,6 @@
 (item_bank, abilities, true_responses) = dummy_full(
-    Random.default_rng(42),
-    SimpleItemBankSpec(StdModel3PL(), OneDimContinuousDomain(), BooleanResponse());
+    Random.Xoshiro(42),
+    ItemBank3PL;
     num_questions = 20,
     num_testees = 1
 )

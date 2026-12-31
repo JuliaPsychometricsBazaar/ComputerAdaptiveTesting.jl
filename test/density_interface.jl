@@ -51,7 +51,7 @@ struct UnsupportedDensity <: DistributionAbilityEstimator end
         pop_response!(history)
         @test live_density(0.0) == 0.0
 
-        certain_bank = FixedGuessItemBank(1.0, bank)
+        certain_bank = GuessAndSlipItemBank(bank; guesses = 1.0)
         impossible = BareResponses(ResponseType(certain_bank), [1], [false])
         @test AbilityLogLikelihood(certain_bank, impossible)(0.0) == -Inf
     end
@@ -87,7 +87,7 @@ struct UnsupportedDensity <: DistributionAbilityEstimator end
     end
 
     @testset "Vector abilities and categorical responses" begin
-        mirt = ItemBankMirt2PL([0.0, 0.0], [1.0 0.0; 0.0 1.0])
+        mirt = ItemBank2PL([0.0, 0.0], [1.0 0.0; 0.0 1.0])
         history = TrackedResponses(BareResponses(ResponseType(mirt), [1, 2], [false, true]), mirt)
         posterior = PosteriorAbilityEstimator(MvNormal(zeros(2), ones(2)))
         for θ in ([0.0, 0.0], [1.0, -2.0], [1000.0, -1000.0])
@@ -95,7 +95,8 @@ struct UnsupportedDensity <: DistributionAbilityEstimator end
             @test AbilityLogLikelihood(history)(θ) ≈ expected
             @test logpdf(posterior, history, θ) ≈ expected + logpdf(posterior.prior, θ)
         end
-        nominal = NominalItemBank([[-1.0, 0.0, 1.0]], reshape([1.0, 0.5], 2, 1), [[-0.5, 0.0, 0.5]])
+        nominal = NominalItemBank(; ranks = [[-1.0, 0.0, 1.0]],
+            discriminations = reshape([1.0, 0.5], 2, 1), cut_points = [[-0.5, 0.0, 0.5]])
         for category in 1:3
             history = BareResponses(ResponseType(nominal), [1], [category])
             θ = [0.2, -0.4]

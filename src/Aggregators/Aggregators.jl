@@ -9,7 +9,8 @@ using PsychometricsBazaarBase.Parameters
 using StaticArrays: SVector
 using Distributions: Distribution, Normal, Distributions
 using Base.Threads
-using ForwardDiff: ForwardDiff
+import DifferentiationInterface as DI
+import ForwardDiff  # Enable the ForwardDiff extensions in DI and FittedItemBanks.
 using LogarithmicNumbers: Logarithmic, ULogarithmic
 
 using FittedItemBanks: AbstractItemBank, ContinuousDomain,

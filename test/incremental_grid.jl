@@ -264,8 +264,8 @@ end
 
 @testset "General grid and response shapes" begin
     xs = [[x, y] for x in -2.0:1.0:2.0 for y in -2.0:1.0:2.0]
-    bank = NominalItemBank([[-1.0, 0.0, 1.0]], reshape([1.0, 0.5], 2, 1), [[
-        -0.5, 0.0, 0.5]])
+    bank = NominalItemBank(; ranks = [[-1.0, 0.0, 1.0]],
+        discriminations = reshape([1.0, 0.5], 2, 1), cut_points = [[-0.5, 0.0, 0.5]])
     for space in (LinSpace(), LogSpace()),
         backend in (FixedGridIntegrator(xs), preallocate(FixedGridIntegrator(xs)),
             IterativeFixedGridIntegrator(xs))

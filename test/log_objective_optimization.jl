@@ -8,7 +8,7 @@ using ComputerAdaptiveTesting.Aggregators
 using ComputerAdaptiveTesting.DerivedMeasures: LaplaceApproxEstimator
 using PsychometricsBazaarBase: IntegralCoeffs
 using PsychometricsBazaarBase.Optimizers: NativeOneDimOptimOptimizer,
-    MultiDimOptimOptimizer, NelderMead
+    MultiDimOptimOptimizer, OneDimOptimOptimizer, NelderMead
 
 # A mode/curvature calculation must work without evaluating a linear density.
 struct LogOnlyDensity <: DistributionAbilityEstimator end
@@ -61,6 +61,11 @@ Distributions.pdf(::PDFOnlyDensity, ::TrackedResponses) = x -> pdf(Normal(), x)
             @test location ≈ -0.6 atol=1e-6
             @test curvature ≈ 0.25
         end
+        tracker = Aggregators.LaplaceAbilityTracker(PosteriorAbilityEstimator(prior),
+            OneDimOptimOptimizer(-6.0, 6.0, NelderMead()), nothing)
+        track!(empty_history, tracker)
+        @test tracker.cur_ability.μ ≈ prior.μ atol = 1e-4
+        @test tracker.cur_ability.σ ≈ prior.σ
         density = LogOnlyDensity()
         estimator = ModeAbilityEstimator(density, optimizer)
         location, curvature = LaplaceApproxEstimator(estimator)(empty_history)
@@ -85,7 +90,7 @@ Distributions.pdf(::PDFOnlyDensity, ::TrackedResponses) = x -> pdf(Normal(), x)
     end
 
     @testset "Multidimensional MAP with underflowed density" begin
-        mirt = ItemBankMirt2PL([0.0, 0.0], [1.0 0.0; 0.0 1.0])
+        mirt = ItemBank2PL([0.0, 0.0], [1.0 0.0; 0.0 1.0])
         indices = vcat(fill(1, 1200), fill(2, 1200))
         values = vcat(fill(true, 900), fill(false, 300), fill(true, 300), fill(false, 900))
         history = TrackedResponses(BareResponses(ResponseType(mirt), indices, values), mirt)

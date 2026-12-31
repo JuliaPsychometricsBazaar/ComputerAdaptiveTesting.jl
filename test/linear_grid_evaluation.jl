@@ -10,8 +10,8 @@ using ComputerAdaptiveTesting.NextItemRules: StateCriterion
 using PsychometricsBazaarBase: Integrators
 using PsychometricsBazaarBase.Integrators: FixedGridIntegrator, intval
 
-function setup(::Type{T}=Float64; bank=TransferItemBank(Logistic(zero(T), one(T)),
-        T[-1, 0, 1, 2], T[1, 1.5, 0.8, 1.2]),
+function setup(::Type{T}=Float64; bank=CdfItemBank(Logistic(zero(T), one(T));
+        difficulties = T[-1, 0, 1, 2], discriminations = T[1, 1.5, 0.8, 1.2]),
         grid=FixedGridIntegrator(collect(range(T(-4), T(4); length=33))),
         dist=PosteriorAbilityEstimator(Normal(zero(T), one(T)), LogSpace())) where {T}
     tracker = LogGridAbilityTracker(dist, grid, LinearEvaluation())
@@ -184,8 +184,9 @@ end
         xs = [[x, y] for x in -2.:1.:2. for y in -2.:1.:2.]
         grid = FixedGridIntegrator(xs)
         dist = PosteriorAbilityEstimator(MvNormal(zeros(2), ones(2)), LogSpace())
-        banks = (ItemBankMirt2PL([0.], reshape([1., 0.5], 2, 1)),
-            NominalItemBank([[-1., 0., 1.]], reshape([1., 0.5], 2, 1), [[-0.5, 0., 0.5]]))
+        banks = (ItemBank2PL([0.], reshape([1., 0.5], 2, 1)),
+            NominalItemBank(; ranks = [[-1.0, 0.0, 1.0]],
+                discriminations = reshape([1.0, 0.5], 2, 1), cut_points = [[-0.5, 0.0, 0.5]]))
         for bank in banks
             s = setup(; bank, grid, dist)
             spec = Speculator(s.history, 1)
@@ -210,8 +211,8 @@ end
             @test expectation(identity,0,s.integral,s.dist,spec.responses) ≈ 0.6/1.4
             @test response_expectation(s.dist,s.integral,spec.responses,1) ≈ [sum([0.2,0.4,0.8] .* [0.8,0.6,0.2]), sum(abs2, [0.2,0.4,0.8])] ./ 1.4
         end
-        nominal = FittedItemBanks.OneDimensionItemBankAdapter(
-            NominalItemBank([[-1.,0.,1.]], [1.], [[-0.5,0.,0.5]]))
+        nominal = NominalItemBank(; ranks = [[-1.0, 0.0, 1.0]],
+            discriminations = [1.0], cut_points = [[-0.5, 0.0, 0.5]])
         s=setup(; bank=nominal)
         point=MeanAbilityEstimator(s.dist,s.integral)
         rule=ExpectationBasedItemCriterion(PointResponseExpectation(point),AbilityVariance(s.dist,s.integral))

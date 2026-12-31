@@ -30,9 +30,8 @@ Cache an unnormalized density on an equal-weight fixed grid. The estimator
 must declare `MultiplicativeResponseDelta()` through [`response_delta_style`](@ref).
 Scalar grids accept real coordinates. The density uses the numeric types
 produced by the prior and responses.
-Use Float32 coordinates, prior parameters and a Float32 2PL transfer bank
-for Float32 EAP and prepared MEPV. FittedItemBanks 0.7.7 widens Float32
-guess/slip responses to Float64.
+For Float32 EAP and prepared MEPV, use Float32 grid coordinates, prior
+parameters and item parameters, including the CDF distribution, guesses and slips.
 Appending responses multiplies only their probabilities into `density`;
 `track!`, rollback and clearing rebuild the density, including its prior.
 
