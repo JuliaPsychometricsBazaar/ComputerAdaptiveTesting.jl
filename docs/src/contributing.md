@@ -18,3 +18,13 @@ julia --project=test test/runtests.jl
 
 Unfortunately, `Pkg.test()` does not work properly at the moment. See [this
 issue](https://github.com/JuliaPsychometricsBazaar/ComputerAdaptiveTesting.jl/issues/52).
+
+## Building the documentation
+
+Run `./docs/build.sh` from the repository root to install the documentation
+dependencies, check the doctests and links, and build `docs/build/index.html`.
+The documentation uses your local checkout of ComputerAdaptiveTesting.
+
+Keep package guides and short, executable examples in `docs/src/`. Contribute
+examples that combine packages to the
+[JuliaPsychometricsBazaar documentation repository](https://github.com/JuliaPsychometricsBazaar/juliapsychometricsbazaar.github.io).

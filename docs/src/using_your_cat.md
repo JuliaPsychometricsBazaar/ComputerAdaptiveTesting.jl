@@ -4,10 +4,8 @@
 CurrentModule = ComputerAdaptiveTesting
 ```
 
-Now you've created your cat according to [Creating a CAT](@ref), there are
-a number of ways you can use it.
-This section covers a few.
-See also the [Examples](@ref demo-page).
+After [Creating a CAT](@ref), you can simulate responses or run an interactive
+test. See the [Examples](@ref demo-page) for complete scripts and notebooks.
 
 When you've set up your CAT using [`CatRules`](@ref), you can wrap it in a [`CatLoop`](@ref) and run it with [`run_cat`](@ref).
 
@@ -34,7 +32,7 @@ function auto_responder(responses)
 end
 ```
 
-## Integrating into a user-facing applications
+## Integrating into a user-facing application
 
 A simple interactive implementation of `get_response(...)` is `prompt_response`:
 
