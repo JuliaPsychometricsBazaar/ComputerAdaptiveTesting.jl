@@ -1,18 +1,12 @@
 # Getting started
 
-This is the documentation for
-[ComputerAdaptiveTesting](https://github.com/JuliaPsychometricsBazaar/ComputerAdaptiveTesting.jl).
-For information about the purpose of the package and its installation, please
-[see the
-README.md](https://github.com/JuliaPsychometricsBazaar/ComputerAdaptiveTesting.jl/blob/main/README.md).
+[Install ComputerAdaptiveTesting.jl](https://github.com/JuliaPsychometricsBazaar/ComputerAdaptiveTesting.jl#installation)
+to build and run a computer adaptive test in Julia.
 
 ## Contents
 
- * [Creating a CAT](@ref): A guide to creating a CAT using the configuration
-   structs in `ComputerAdaptiveTesting.jl`
- * [Using your CAT](@ref): A collection of mini topical guides about:
-   simulating CATs, integrating into a user-facing applications, evaluating
-   CATs, visualising CATs, and constructing decision trees from CATs
- * [Examples](@ref demo-page): A collection of example code which you can run and modify
-   to get a feel for how to use the package
- * [API reference](@ref): The full API reference for the package
+ * [Creating a CAT](@ref) explains how to configure a test.
+ * [Using your CAT](@ref) shows how to simulate responses or prompt a test taker.
+ * The [Examples](@ref demo-page) page links to scripts and notebooks on JuliaPsychometricsBazaar.
+ * The [Stateful interface](@ref) lets you run a test one item at a time.
+ * The [API reference](@ref) lists the package's types and functions.

@@ -3,7 +3,7 @@
 ComputerAdaptiveTesting.jl implements Computer Adaptive Testing (CAT) in
 Julia: composable building blocks for item selection, ability estimation,
 termination rules, and simulation. See the [README](README.md) for motivation
-and installation, `docs/src/` for tutorials, and docstrings/block comments in
+and installation, `docs/src/` for package guides, and docstrings/block comments in
 `src/` for specifics — keep those up to date as you change code; they are the
 primary documentation for humans too.
 
@@ -13,7 +13,8 @@ primary documentation for humans too.
   (ability estimation), `NextItemRules` (item selection), `TerminationConditions`,
   `Sim` (simulation loop), `Stateful` (step-wise interface), `DecisionTree`,
   `Compat`/`Comparison` (R catR/mirtCAT shims and cross-checks).
-- Workspaces: `test/` and `docs/` have their own `Project.toml`.
+- The package workspace includes `test/`. The independent `docs/` project uses
+  the local package through a path source.
 
 ## Style — DRY and reuse first
 
@@ -45,5 +46,6 @@ Follow the patterns already in the codebase rather than inventing new ones:
   minimum dependencies and the latest 1.14 release, including prereleases.
 - Test: `julia --project=test test/runtests.jl` (includes Aqua and JET
   checks). `Pkg.test()` currently does not work — see issue #52.
-- Docs: `cd docs && ./build.sh` (needs R via CondaPkg; CI uses
-  `JULIA_CONDAPKG_BACKEND=System` with conda).
+- Docs: run `./docs/build.sh` from the repository root. Keep cross-package
+  tutorials, scripts and notebooks in the
+  [shared documentation repository](https://github.com/JuliaPsychometricsBazaar/juliapsychometricsbazaar.github.io).

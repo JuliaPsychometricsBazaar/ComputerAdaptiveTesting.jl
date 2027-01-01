@@ -1,6 +1,5 @@
 # ComputerAdaptiveTesting
 
-[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://juliapsychometricsbazaar.github.io/ComputerAdaptiveTesting.jl/stable/)
 [![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://juliapsychometricsbazaar.github.io/ComputerAdaptiveTesting.jl/dev/)
 [![Build Status](https://github.com/JuliaPsychometricsBazaar/ComputerAdaptiveTesting.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/JuliaPsychometricsBazaar/ComputerAdaptiveTesting.jl/actions/workflows/CI.yml?query=branch%3Amain)
 
@@ -76,9 +75,10 @@ evaluated in a CAT setting.
 
 ## What next?
 
-You can [read the
-documentation](https://juliapsychometricsbazaar.github.io/ComputerAdaptiveTesting.jl/dev/) which
-also contains a number of examples.
+Read the [package guides and API reference](https://juliapsychometricsbazaar.github.io/ComputerAdaptiveTesting.jl/dev/)
+or [simulate an adaptive test](https://juliapsychometricsbazaar.github.io/learn/examples/ability_convergence_3pl/).
+The [JuliaPsychometricsBazaar tutorials](https://juliapsychometricsbazaar.github.io/learn/)
+include downloadable Julia scripts and notebooks.
 
 ## Repo organisation
 
@@ -88,9 +88,8 @@ also contains a number of examples.
    `Stateful` (step-wise interface for interactive use), `DecisionTree`, and
    `Compat`/`Comparison` (interoperability with and cross-checking against
    the R packages catR and mirtCAT)
- * `/docs`, Documentation source code, built with Documenter.jl via
-   `docs/build.sh`
- * `/docs/examples`, Example code
+ * `/docs`, Package guides and API reference. Run `./docs/build.sh` to build
+   them with Documenter.jl.
  * `/test`, Test suite, including Aqua.jl and JET.jl quality checks
  * `/AGENTS.md`, Development conventions (style, testing, workflow) for
    coding agents and human contributors alike

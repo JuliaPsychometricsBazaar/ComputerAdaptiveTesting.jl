@@ -30,13 +30,6 @@ jobs:
         with:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
-      - name: Isolate the test workspace from documentation dependencies
-        run: |
-          julia -e '
-            using TOML
-            project = TOML.parsefile("Project.toml")
-            project["workspace"]["projects"] = ["test"]
-            open(io -> TOML.print(io, project), "Project.toml", "w")'
       - uses: julia-actions/cache@v1
       - uses: julia-actions/julia-downgrade-compat@v2
         if: ${{ matrix.version == '1.13' }}
@@ -78,34 +71,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v2
-      - uses: conda-incubator/setup-miniconda@v2
-        with:
-          miniforge-version: latest
       - uses: julia-actions/setup-julia@v1
         with:
           version: '1.13'
-      - name: Resolve documentation sources before building dependencies
-        run: julia --project=docs -e 'using Pkg; Pkg.Registry.add(); Pkg.resolve()'
-        env:
-          JULIA_PKG_PRECOMPILE_AUTO: '0'
-      - uses: julia-actions/julia-buildpkg@v1
-        with:
-          project: 'docs'
-      - name: Install GitHubActions.jl in docs env
-        run: |
-          julia --project=docs/ -e '
-            using Pkg
-            Pkg.add(Pkg.PackageSpec(name="GitHubActions", version="0.1"))'
-        env:
-          JULIA_CONDAPKG_BACKEND: 'System'
+      - uses: julia-actions/cache@v1
       - name: Make docs
-        run: |
-          julia --project=docs/ docs/fix_r_preferences.jl &&
-          USE_CAIRO_MAKIE=1 \
-          JULIA_CONDAPKG_BACKEND=System \
-          julia --project=docs/ -e '
-            include("docs/make.jl")'
+        run: ./docs/build.sh
         env:
-          JULIA_CONDAPKG_BACKEND: 'System'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOCUMENTER_KEY: ${{ secrets.DOCUMENTER_KEY }}

@@ -1,4 +1,6 @@
 #!/bin/sh
+set -eu
 
-julia --project=. ./fix_r_preferences.jl
-USE_CAIRO_MAKIE=1 julia --project=. make.jl
+cd "$(dirname "$0")"
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia --project=. make.jl
